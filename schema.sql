@@ -1,0 +1,13 @@
+CREATE TABLE users(login TEXT PRIMARY KEY, surname TEXT NOT NULL, first TEXT NOT NULL, middle TEXT, role TEXT NOT NULL);
+CREATE TABLE categories(id INTEGER PRIMARY KEY,name TEXT UNIQUE NOT NULL);
+CREATE TABLE types(id INTEGER PRIMARY KEY,category INTEGER NOT NULL REFERENCES categories,name TEXT NOT NULL, UNIQUE(category,name));
+CREATE TABLE studios(id INTEGER PRIMARY KEY,name TEXT UNIQUE NOT NULL);
+CREATE TABLE models(id INTEGER PRIMARY KEY,type INTEGER NOT NULL REFERENCES types,image TEXT,title TEXT NOT NULL,studio INTEGER NOT NULL REFERENCES studios,description TEXT,contents TEXT,base INTEGER NOT NULL CHECK(base>=0),UNIQUE(title,studio));
+CREATE TABLE variants(id INTEGER PRIMARY KEY,name TEXT UNIQUE NOT NULL);
+CREATE TABLE stock(id INTEGER PRIMARY KEY,model INTEGER NOT NULL REFERENCES models,variant INTEGER NOT NULL REFERENCES variants,qty INTEGER NOT NULL CHECK(qty>=0),price INTEGER NOT NULL CHECK(price>=0),UNIQUE(model,variant));
+CREATE TABLE orders(id INTEGER PRIMARY KEY AUTOINCREMENT,day TEXT NOT NULL,client TEXT NOT NULL REFERENCES users(login));
+CREATE TABLE lines(ord INTEGER NOT NULL REFERENCES orders ON DELETE CASCADE,item INTEGER NOT NULL REFERENCES stock,qty INTEGER NOT NULL CHECK(qty>0),price INTEGER NOT NULL CHECK(price>=0),PRIMARY KEY(ord,item));
+CREATE TRIGGER release AFTER DELETE ON lines BEGIN UPDATE stock SET qty=qty+OLD.qty WHERE id=OLD.item; END;
+CREATE VIEW people AS SELECT login,surname||' '||first||' '||middle AS fio,role FROM users;
+CREATE VIEW catalog AS SELECT m.id,title,s.name studio,c.name category,t.name subtype,image,description,contents,base FROM models m JOIN studios s ON m.studio=s.id JOIN types t ON m.type=t.id JOIN categories c ON t.category=c.id;
+CREATE VIEW items AS SELECT s.id,model,title,studio,v.name episode,qty,price FROM stock s JOIN variants v ON s.variant=v.id JOIN catalog c ON c.id=s.model;

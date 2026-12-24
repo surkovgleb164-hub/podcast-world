@@ -1,0 +1,6 @@
+build/
+delivery/
+*.zip
+*.sqlite*
+materials/*
+!materials/*.csv
